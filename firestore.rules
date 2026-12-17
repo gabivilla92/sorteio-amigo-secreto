@@ -1,0 +1,134 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 10 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidDraw(data) {
+      return data.keys().hasAll(['groupTitle', 'participantCount', 'participants', 'createdAt'])
+        && data.keys().hasOnly(['groupTitle', 'participantCount', 'participants', 'createdAt'])
+        && isNonEmptyString(data.groupTitle, 80)
+        && data.participantCount is int
+        && data.participantCount >= 3
+        && data.participantCount <= 40
+        && data.participants is list
+        && data.participants.size() == data.participantCount
+        && data.participants[0] is map
+        && data.participants[0].keys().hasAll(['name', 'token'])
+        && data.participants[0].keys().hasOnly(['name', 'token'])
+        && isNonEmptyString(data.participants[0].name, 60)
+        && isValidId(data.participants[0].token)
+        && data.createdAt == request.time;
+    }
+
+    function isValidReveal(data) {
+      return data.keys().hasAll([
+          'drawId',
+          'groupTitle',
+          'giverName',
+          'receiverName',
+          'aiMessage',
+          'ownWishlistId',
+          'targetWishlistId',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'drawId',
+          'groupTitle',
+          'giverName',
+          'receiverName',
+          'aiMessage',
+          'ownWishlistId',
+          'targetWishlistId',
+          'createdAt'
+        ])
+        && isValidId(data.drawId)
+        && isNonEmptyString(data.groupTitle, 80)
+        && isNonEmptyString(data.giverName, 60)
+        && isNonEmptyString(data.receiverName, 60)
+        && data.giverName != data.receiverName
+        && isNonEmptyString(data.aiMessage, 500)
+        && isValidId(data.ownWishlistId)
+        && isValidId(data.targetWishlistId)
+        && data.ownWishlistId != data.targetWishlistId
+        && data.createdAt == request.time;
+    }
+
+    function isValidWishlistBase(data) {
+      return data.keys().hasAll(['drawId', 'participantName', 'items', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['drawId', 'participantName', 'items', 'notes', 'createdAt', 'updatedAt'])
+        && isValidId(data.drawId)
+        && isNonEmptyString(data.participantName, 60)
+        && data.items is list
+        && data.items.size() <= 10
+        && (data.items.size() == 0 || isNonEmptyString(data.items[0], 120))
+        && data.notes is string
+        && data.notes.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: draws (capability-token scoped, unauthenticated links by explicit request) ---
+    match /draws/{drawId} {
+      allow get: if isValidId(drawId);
+      allow list: if false;
+      allow create: if isValidId(drawId) && isValidDraw(incoming());
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // --- Collection: reveals (immutable sealed envelopes keyed by 144-bit unguessable token) ---
+    match /reveals/{revealToken} {
+      allow get: if isValidId(revealToken);
+      allow list: if false;
+      allow create: if isValidId(revealToken)
+        && isValidReveal(incoming())
+        && existsAfter(/databases/$(database)/documents/draws/$(incoming().drawId));
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // --- Collection: wishlists (live-synced gift ideas keyed by 144-bit unguessable token) ---
+    match /wishlists/{wishlistId} {
+      allow get: if isValidId(wishlistId);
+      allow list: if false;
+      allow create: if isValidId(wishlistId)
+        && isValidWishlistBase(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/draws/$(incoming().drawId));
+      allow update: if isValidId(wishlistId)
+        && isValidWishlistBase(incoming())
+        && (
+          incoming().drawId == existing().drawId
+          && incoming().participantName == existing().participantName
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['items', 'notes', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+  }
+}

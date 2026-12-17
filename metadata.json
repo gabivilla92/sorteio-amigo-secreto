@@ -1,0 +1,6 @@
+{
+  "name": "Papelzinho de Natal",
+  "description": "Amigo Secreto de Natal com sorteio cego assistido por IA, animação artesanal de papel dobrado, compartilhamento via WhatsApp e lista de desejos em tempo real.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
