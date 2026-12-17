@@ -49,7 +49,6 @@ service cloud.firestore {
           'groupTitle',
           'giverName',
           'receiverName',
-          'aiMessage',
           'ownWishlistId',
           'targetWishlistId',
           'createdAt'
@@ -69,7 +68,7 @@ service cloud.firestore {
         && isNonEmptyString(data.giverName, 60)
         && isNonEmptyString(data.receiverName, 60)
         && data.giverName != data.receiverName
-        && isNonEmptyString(data.aiMessage, 500)
+        && (!('aiMessage' in data) || isNonEmptyString(data.aiMessage, 500))
         && isValidId(data.ownWishlistId)
         && isValidId(data.targetWishlistId)
         && data.ownWishlistId != data.targetWishlistId

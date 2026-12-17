@@ -88,7 +88,6 @@
         "groupTitle",
         "giverName",
         "receiverName",
-        "aiMessage",
         "ownWishlistId",
         "targetWishlistId",
         "createdAt"

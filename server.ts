@@ -5,18 +5,12 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
-import { GoogleGenAI } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
 const isProduction = process.env.NODE_ENV === 'production';
-
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-});
 
 function createToken(prefix: string): string {
   return `${prefix}_${crypto.randomBytes(18).toString('base64url')}`;
@@ -49,95 +43,6 @@ function generateCryptographicDerangement(n: number): number[] {
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
-}
-
-interface GeneratedMessage {
-  index: number;
-  message: string;
-}
-
-async function generateChristmasMessages(
-  groupTitle: string,
-  pairs: Array<{ index: number; giverName: string; receiverName: string }>,
-): Promise<Map<number, string>> {
-  if (!process.env.GEMINI_API_KEY) {
-    throw new Error('Chave da API Gemini não configurada no servidor.');
-  }
-
-  const promptLines = pairs.map(
-    (p) => `${p.index}. Quem abre o bilhete: "${p.giverName}" | Pessoa sorteada: "${p.receiverName}"`,
-  );
-
-  const systemInstruction =
-    'Você é um calígrafo caloroso e criativo escrevendo bilhetinhos artesanais de Amigo Secreto de Natal em português brasileiro. ' +
-    'Para cada par informado, escreva uma mensagem natalina ÚNICA, acolhedora, leve e espirituosa (entre 18 e 38 palavras, sem emojis exagerados — no máximo nenhum ou 1 bem discreto — e sem revelar o nome de outras pessoas do grupo). ' +
-    'Mencione o clima de Natal e celebre de forma carinhosa o momento de presentear a pessoa sorteada. Cada mensagem deve soar diferente das demais.';
-
-  const userPrompt =
-    `Grupo de Amigo Secreto: "${groupTitle}".\n` +
-    'Escreva uma mensagem personalizada para cada bilhete abaixo, retornando estritamente um array JSON com { index, message }:\n' +
-    promptLines.join('\n');
-
-  let lastError: unknown;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const interaction = await ai.interactions.create({
-        model: 'gemini-4-hydrogen',
-        input: userPrompt,
-        system_instruction: systemInstruction,
-        generation_config: { thinking_level: 'low' },
-        store: false,
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
-          schema: {
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                index: { type: 'integer', description: 'Índice numérico do bilhete informado.' },
-                message: {
-                  type: 'string',
-                  description: 'Mensagem natalina única em português brasileiro (até 320 caracteres).',
-                },
-              },
-              required: ['index', 'message'],
-            },
-          },
-        },
-      });
-
-      const rawText = interaction.output_text?.trim();
-      if (!rawText) {
-        throw new Error('A IA não retornou mensagens para os bilhetes.');
-      }
-
-      const parsed = JSON.parse(rawText) as GeneratedMessage[];
-      if (!Array.isArray(parsed)) {
-        throw new Error('Formato de resposta inválido recebido da IA.');
-      }
-
-      const messageMap = new Map<number, string>();
-      for (const item of parsed) {
-        if (typeof item?.index === 'number' && typeof item?.message === 'string' && item.message.trim()) {
-          messageMap.set(item.index, item.message.trim().slice(0, 480));
-        }
-      }
-
-      if (messageMap.size < pairs.length) {
-        throw new Error('A IA retornou menos mensagens do que participantes.');
-      }
-
-      return messageMap;
-    } catch (err) {
-      lastError = err;
-      if (attempt === 0) {
-        await new Promise((resolve) => setTimeout(resolve, 600));
-      }
-    }
-  }
-
-  throw lastError instanceof Error ? lastError : new Error('Não foi possível gerar as mensagens natalinas.');
 }
 
 async function startServer() {
@@ -197,16 +102,7 @@ async function startServer() {
       const revealTokens = sanitizedNames.map(() => createToken('rev'));
       const wishlistIds = sanitizedNames.map(() => createToken('wsh'));
 
-      const pairsForAI = sanitizedNames.map((giverName, idx) => ({
-        index: idx,
-        giverName,
-        receiverName: sanitizedNames[receiverIndices[idx]],
-      }));
-
-      // 3. Generate unique handcrafted Christmas messages via Gemini Interactions API
-      const aiMessages = await generateChristmasMessages(groupTitle, pairsForAI);
-
-      // 4. Construct sealed payloads (client persists directly to Firestore and discards pairings immediately)
+      // 3. Construct sealed payloads (client persists directly to Firestore and discards pairings immediately)
       const shareLinks = sanitizedNames.map((name, idx) => ({
         name,
         token: revealTokens[idx],
@@ -215,17 +111,12 @@ async function startServer() {
       const sealedReveals = sanitizedNames.map((giverName, idx) => {
         const recIdx = receiverIndices[idx];
         const receiverName = sanitizedNames[recIdx];
-        const message = aiMessages.get(idx);
-        if (!message) {
-          throw new Error('Mensagem natalina ausente para um dos bilhetes.');
-        }
         return {
           token: revealTokens[idx],
           drawId,
           groupTitle,
           giverName,
           receiverName,
-          aiMessage: message,
           ownWishlistId: wishlistIds[idx],
           targetWishlistId: wishlistIds[recIdx],
         };
@@ -251,7 +142,7 @@ async function startServer() {
       const message =
         error instanceof Error
           ? error.message
-          : 'Ocorreu um erro ao gerar o sorteio com a IA. Tente novamente.';
+          : 'Ocorreu um erro ao realizar o sorteio. Tente novamente.';
       return res.status(500).json({ error: message });
     }
   });

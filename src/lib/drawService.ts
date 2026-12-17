@@ -27,7 +27,6 @@ export interface RevealRecord {
   groupTitle: string;
   giverName: string;
   receiverName: string;
-  aiMessage: string;
   ownWishlistId: string;
   targetWishlistId: string;
 }
@@ -59,7 +58,6 @@ interface ServerDrawResponse {
     groupTitle: string;
     giverName: string;
     receiverName: string;
-    aiMessage: string;
     ownWishlistId: string;
     targetWishlistId: string;
   }>;
@@ -89,11 +87,27 @@ export async function createBlindDraw(
   groupTitle: string,
   participants: string[],
 ): Promise<DrawRecord> {
-  const response = await fetch('/api/draw', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ groupTitle, participants }),
-  });
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 25000);
+
+  let response: Response;
+  try {
+    response = await fetch('/api/draw', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ groupTitle, participants }),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error(
+        'A geração das mensagens demorou mais do que o esperado. Clique novamente para tentar de novo.',
+      );
+    }
+    throw new Error('Falha de conexão com o servidor. Verifique sua internet e tente novamente.');
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -126,7 +140,6 @@ export async function createBlindDraw(
       groupTitle: rev.groupTitle.slice(0, 80),
       giverName: rev.giverName.slice(0, 60),
       receiverName: rev.receiverName.slice(0, 60),
-      aiMessage: rev.aiMessage.slice(0, 500),
       ownWishlistId: rev.ownWishlistId,
       targetWishlistId: rev.targetWishlistId,
       createdAt: ts,
@@ -203,7 +216,6 @@ export async function fetchRevealByToken(token: string): Promise<RevealRecord | 
       groupTitle: String(d.groupTitle ?? 'Amigo Secreto de Natal'),
       giverName: String(d.giverName ?? ''),
       receiverName: String(d.receiverName ?? ''),
-      aiMessage: String(d.aiMessage ?? ''),
       ownWishlistId: String(d.ownWishlistId ?? ''),
       targetWishlistId: String(d.targetWishlistId ?? ''),
     };

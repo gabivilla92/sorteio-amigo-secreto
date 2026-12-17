@@ -96,7 +96,7 @@ export const FoldedPaperReveal: React.FC<FoldedPaperRevealProps> = ({
               Você tirou
             </p>
 
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.4rem] font-semibold text-[#1B3B2B] leading-[1.08] tracking-tight mb-6">
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-semibold text-[#1B3B2B] leading-[1.08] tracking-tight mb-7">
               {reveal.receiverName}
             </h1>
 
@@ -104,10 +104,6 @@ export const FoldedPaperReveal: React.FC<FoldedPaperRevealProps> = ({
               aria-hidden="true"
               className="w-16 h-px bg-[#B58938]/55 mx-auto mb-6"
             />
-
-            <blockquote className="font-display italic text-lg sm:text-xl text-[#1A211D] leading-relaxed max-w-lg mx-auto mb-7">
-              “{reveal.aiMessage}”
-            </blockquote>
 
             <div className="flex items-center justify-center">
               <button

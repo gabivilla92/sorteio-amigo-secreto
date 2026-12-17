@@ -198,7 +198,7 @@ function AppContent() {
             Papelzinho de Natal
           </span>
           <span>
-            Sorteio cego com mensagens natalinas e lista de desejos sincronizada
+            Sorteio cego com papelzinho dobrado e lista de desejos sincronizada
           </span>
         </div>
       </footer>

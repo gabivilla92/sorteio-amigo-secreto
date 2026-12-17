@@ -132,15 +132,15 @@ export const CreateDrawView: React.FC<CreateDrawViewProps> = ({
         <div className="lg:col-span-7 flex flex-col justify-between paper-sheet border border-[#DDD5C7] rounded-2xl p-6 sm:p-10">
           <div>
             <p className="text-xs tracking-widest uppercase text-[#57605A] mb-3">
-              Amigo Secreto · Sorteio Cego com IA
+              Amigo Secreto · Sorteio Cego
             </p>
             <h1 className="text-3xl sm:text-4xl lg:text-[2.65rem] font-semibold leading-[1.12] tracking-tight text-[#1A211D] mb-4">
               Sorteie o Natal sem estragar a sua surpresa
             </h1>
             <p className="text-[15px] sm:text-base text-[#57605A] leading-relaxed max-w-prose mb-8">
               Adicione todos os participantes — inclusive você. O sorteio garante que ninguém
-              tire a si mesmo, gera mensagens natalinas exclusivas com IA e cria um link de
-              papelzinho dobrado para enviar pelo WhatsApp sem revelar nenhum par.
+              tire a si mesmo e cria um link de papelzinho dobrado para enviar pelo WhatsApp
+              sem revelar nenhum par.
             </p>
 
             {/* Group Title Field */}
@@ -298,7 +298,7 @@ export const CreateDrawView: React.FC<CreateDrawViewProps> = ({
               {isGenerating ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Embaralhando nomes e selando bilhetes com IA...</span>
+                  <span>Embaralhando nomes e selando bilhetes...</span>
                 </>
               ) : (
                 <>
@@ -367,8 +367,8 @@ export const CreateDrawView: React.FC<CreateDrawViewProps> = ({
             Ninguém tira a si mesmo
           </h2>
           <p className="text-sm text-[#57605A] leading-relaxed">
-            O sorteio usa embaralhamento criptográfico verificado para impedir repetições e
-            gera uma mensagem natalina exclusiva com IA para cada bilhete.
+            O sorteio usa embaralhamento criptográfico verificado para garantir que ninguém
+            tire a si mesmo, sem exibir os resultados na sua tela.
           </p>
         </div>
 
