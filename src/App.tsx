@@ -18,13 +18,15 @@ type RouteState =
   | { view: 'invite'; token: string };
 
 function parseLocation(): RouteState {
-  const pathname = window.location.pathname;
-  const inviteMatch = pathname.match(/^\/convite\/([^/]+)\/?$/);
+  const hashRoute = window.location.hash.replace(/^#/, '');
+  const candidate = hashRoute || window.location.pathname;
+
+  const inviteMatch = candidate.match(/\/convite\/([^/?#]+)\/?$/);
   if (inviteMatch?.[1]) {
     return { view: 'invite', token: decodeURIComponent(inviteMatch[1]) };
   }
 
-  const drawMatch = pathname.match(/^\/sorteio\/([^/]+)\/?$/);
+  const drawMatch = candidate.match(/\/sorteio\/([^/?#]+)\/?$/);
   if (drawMatch?.[1]) {
     return { view: 'draw', drawId: decodeURIComponent(drawMatch[1]) };
   }
@@ -41,20 +43,29 @@ function AppContent() {
   const [loadingDraw, setLoadingDraw] = useState(false);
   const [drawNotFound, setDrawNotFound] = useState(false);
 
-  const navigate = useCallback((path: string, nextRoute: RouteState) => {
-    if (window.location.pathname !== path) {
-      window.history.pushState({}, '', path);
+  const navigate = useCallback((hashPath: string, nextRoute: RouteState) => {
+    const nextHash = hashPath === '/' ? '' : `#${hashPath}`;
+    if (window.location.hash !== nextHash) {
+      if (nextHash) {
+        window.location.hash = nextHash;
+      } else {
+        window.history.pushState({}, '', window.location.pathname);
+      }
     }
     setRoute(nextRoute);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   useEffect(() => {
-    const onPopState = () => {
+    const onRouteChange = () => {
       setRoute(parseLocation());
     };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    window.addEventListener('hashchange', onRouteChange);
+    window.addEventListener('popstate', onRouteChange);
+    return () => {
+      window.removeEventListener('hashchange', onRouteChange);
+      window.removeEventListener('popstate', onRouteChange);
+    };
   }, []);
 
   // Load draw metadata when navigating to /sorteio/:drawId directly

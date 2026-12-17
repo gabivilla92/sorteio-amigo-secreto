@@ -6,7 +6,9 @@ import {
   type SavedOrganizerDraw,
 } from '../lib/drawService';
 
-const HERO_IMAGE_PATH = '/src/assets/images/kraft_stationery_hero_1797549101447.jpg';
+import heroStationeryImg from '../assets/images/kraft_stationery_hero_1797549101447.jpg';
+
+const HERO_IMAGE_PATH = heroStationeryImg;
 
 interface CreateDrawViewProps {
   savedDraws: SavedOrganizerDraw[];

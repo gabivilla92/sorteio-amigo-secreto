@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import type { RevealRecord } from '../lib/drawService';
 
-const WAX_SEAL_IMAGE = '/src/assets/images/wax_seal_pine_1797549102156.jpg';
+import waxSealPineImg from '../assets/images/wax_seal_pine_1797549102156.jpg';
+
+const WAX_SEAL_IMAGE = waxSealPineImg;
 
 type AnimationStage = 'sealed' | 'cracking' | 'unfolding-h' | 'unfolding-v' | 'revealed';
 

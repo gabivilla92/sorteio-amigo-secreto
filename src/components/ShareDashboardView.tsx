@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  buildDashboardUrl,
   buildInviteUrl,
   buildWhatsAppShareUrl,
   getSentTokensForDraw,
@@ -77,7 +78,7 @@ export const ShareDashboardView: React.FC<ShareDashboardViewProps> = ({
   };
 
   const handleCopyDashboardLink = async () => {
-    const dashboardUrl = `${window.location.origin}/sorteio/${encodeURIComponent(draw.drawId)}`;
+    const dashboardUrl = buildDashboardUrl(draw.drawId);
     try {
       await navigator.clipboard.writeText(dashboardUrl);
       setCopiedDashboard(true);
